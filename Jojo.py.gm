@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JoJo's Bizarre Adventure: Overdrive & Arrows</title>
+<style>
+  :root {
+    --bg: #120d1d;
+    --panel: #1e1633;
+    --accent: #d946ef;
+    --gold: #facc15;
+    --hamon: #fb923c;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --danger: #ef4444;
+    --success: #22c55e;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+  }
+  .container {
+    max-width: 900px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 700px) { .container { grid-template-columns: 1fr; } }
+  .header {
+    grid-column: 1 / -1;
+    text-align: center;
+    background: linear-gradient(135deg, #2e1065, #4c1d95);
+    padding: 16px;
+    border-radius: 12px;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 15px rgba(217, 70, 239, 0.3);
+  }
+  .header h1 { margin: 0; font-size: 1.6rem; letter-spacing: 1px; color: var(--gold); text-shadow: 2px 2px #000; }
+  .card {
+    background: var(--panel);
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid #3b2d5e;
+  }
+  .card h2 { margin-top: 0; font-size: 1.15rem; border-bottom: 1px solid #3b2d5e; padding-bottom: 8px; color: var(--accent); }
+  .stat-row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 0.95rem; }
+  .hp-bar-bg { background: #374151; height: 14px; border-radius: 7px; overflow: hidden; margin-top: 4px; }
+  .hp-bar-fill { background: var(--success); height: 100%; transition: width 0.2s; }
+  .boss-hp-fill { background: var(--danger); height: 100%; transition: width 0.2s; }
+  button {
+    background: #3b2d5e;
+    color: white;
+    border: 1px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    width: 100%;
+    margin-bottom: 8px;
+    transition: 0.15s;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+  }
+  button:hover:not(:disabled) { background: var(--accent); color: #000; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; border-color: #555; }
+  .btn-gold { border-color: var(--gold); color: var(--gold); }
+  .btn-gold:hover:not(:disabled) { background: var(--gold); color: #000; }
+  .btn-hamon { border-color: var(--hamon); color: var(--hamon); }
+  .btn-hamon:hover:not(:disabled) { background: var(--hamon); color: #000; }
+  .log-box {
+    grid-column: 1 / -1;
+    background: #0b0812;
+    border: 1px solid #3b2d5e;
+    border-radius: 10px;
+    padding: 14px;
+    height: 200px;
+    overflow-y: auto;
+    font-family: monospace;
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+  .log-entry { margin-bottom: 6px; }
+  .tag-legendary { color: var(--gold); font-weight: bold; }
+  .tag-rare { color: #38bdf8; font-weight: bold; }
+  .tag-common { color: var(--muted); }
+  .tag-dmg { color: #f87171; }
+  .tag-heal { color: #4ade80; }
+  .tag-menacing { color: var(--accent); font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>ゴゴゴ JOJO'S BIZARRE ADVENTURE: OVERDRIVE & ARROWS ゴゴゴ</h1>
+  </div>
+
+  <!-- PLAYER STATS & TRAINING -->
+  <div class="card">
+    <h2>Character Status</h2>
+    <div class="stat-row"><span>Level: <strong id="ui-lvl">1</strong></span><span>Yen: <strong style="color:var(--gold)" id="ui-money">¥100</strong></span></div>
+    <div class="stat-row"><span>HP: <span id="ui-hp">100/100</span></span></div>
+    <div class="hp-bar-bg"><div class="hp-bar-fill" id="ui-hp-bar" style="width:100%"></div></div>
+    
+    <div style="margin-top: 14px;">
+      <div class="stat-row"><span>Hamon Mastery:</span><strong id="ui-hamon-lvl">Lvl 1</strong></div>
+      <div class="stat-row"><span>Hamon Trait:</span><strong style="color:var(--hamon)" id="ui-hamon-trait">Basic Breathing (1.0x)</strong></div>
+      <div class="stat-row"><span>Stand:</span><strong id="ui-stand">None (Pure Hamon)</strong></div>
+      <div class="stat-row"><span>Stand Power:</span><strong id="ui-stand-pwr">0</strong></div>
+    </div>
+
+    <div style="margin-top: 14px;">
+      <button class="btn-hamon" onclick="trainHamon()">
+        <span>☀️ Train Hamon Breathing</span>
+        <span id="ui-train-cost">¥50</span>
+      </button>
+      <button onclick="healPlayer()">
+        <span>💚 Speedwagon Medics (Full Heal)</span>
+        <span>¥50</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- BOSS RAID ARENA -->
+  <div class="card">
+    <h2>Villain Boss Raids</h2>
+    <div id="raid-select">
+      <div class="stat-row">
+        <select id="boss-dropdown" style="width:100%; padding:8px; background:#120d1d; color:white; border:1px solid var(--accent); border-radius:6px; margin-bottom:10px;"></select>
+      </div>
+      <button class="btn-gold" onclick="startRaid()"><span>⚔️ Start Boss Raid</span><span>FIGHT!</span></button>
+    </div>
+
+    <div id="raid-combat" style="display:none;">
+      <div class="stat-row"><strong id="boss-name" style="color:var(--danger)">Boss</strong><span id="boss-hp-text">100/100</span></div>
+      <div class="hp-bar-bg" style="margin-bottom:14px;"><div class="boss-hp-fill" id="boss-hp-bar" style="width:100%"></div></div>
+      
+      <button class="btn-hamon" onclick="attack('hamon')"><span>☀️ Hamon Overdrive Strike</span><span>ATK</span></button>
+      <button id="btn-stand-atk" onclick="attack('stand')" disabled><span>👊 Stand Barrage</span><span>ORA/MUDA</span></button>
+      <button onclick="fleeRaid()" style="border-color:var(--muted); color:var(--muted);"><span>🏃 Tactical Retreat (Joseph Style)</span><span>FLEE</span></button>
+    </div>
+  </div>
+
+  <!-- SPEEDWAGON SHOP -->
+  <div class="card">
+    <h2>Speedwagon Foundation Shop</h2>
+    <button class="btn-hamon" onclick="rollHamon()"><span>⚡ Gamble Hamon Trait</span><span>¥200</span></button>
+    <button class="btn-gold" onclick="buyItem('Stand Arrow', 400)"><span>🏹 Buy Stand Arrow</span><span>¥400</span></button>
+    <button class="btn-gold" onclick="buyItem('Requiem Arrow', 1500)"><span>🌟 Buy Requiem Arrow</span><span>¥1500</span></button>
+    <button class="btn-gold" onclick="buyItem('Bites the Dust Arrow', 1500)"><span>💣 Buy Bites the Dust Arrow</span><span>¥1500</span></button>
+    <button onclick="buyItem('Rokakaka Fruit', 300)"><span>🍈 Buy Rokakaka Fruit (Reset Stand)</span><span>¥300</span></button>
+  </div>
+
+  <!-- INVENTORY -->
+  <div class="card">
+    <h2>Inventory (Click to Use)</h2>
+    <button onclick="useItem('Stand Arrow')"><span>🏹 Stand Arrow</span><span id="inv-Stand Arrow">0</span></button>
+    <button onclick="useItem('Requiem Arrow')"><span>🌟 Requiem Arrow</span><span id="inv-Requiem Arrow">0</span></button>
+    <button onclick="useItem('Bites the Dust Arrow')"><span>💣 Bites the Dust Arrow</span><span id="inv-Bites the Dust Arrow">0</span></button>
+    <button onclick="useItem('Rokakaka Fruit')"><span>🍈 Rokakaka Fruit</span><span id="inv-Rokakaka Fruit">1</span></button>
+  </div>
+
+  <!-- ADVENTURE LOG -->
+  <div class="log-box" id="game-log"></div>
+</div>
+
+<script>
+const state = {
+  hp: 100, maxHp: 100, money: 100, level: 1,
+  hamonMastery: 1, hamonTrait: "Basic Breathing",
+  stand: null, standPower: 0, standRarity: "",
+  inCombat: false, currentBoss: null, bossHp: 0,
+  inventory: {
+    "Stand Arrow": 0,
+    "Requiem Arrow": 0,
+    "Bites the Dust Arrow": 0,
+    "Rokakaka Fruit": 1
+  }
+};
+
+const hamonTraits = {
+  "Basic Breathing": 1.0,
+  "Turquoise Blue Overdrive": 1.25,
+  "Scarlet Overdrive": 1.35,
+  "Caesar's Bubble Launcher": 1.45,
+  "Lisa Lisa's Scarf Conduct": 1.55,
+  "Sunlight Yellow Overdrive": 1.75
+};
+
+const stands = [
+  { name: "Star Platinum", power: 55, rarity: "Legendary" },
+  { name: "The World", power: 55, rarity: "Legendary" },
+  { name: "Killer Queen", power: 46, rarity: "Rare" },
+  { name: "Crazy Diamond", power: 44, rarity: "Rare" },
+  { name: "Gold Experience", power: 40, rarity: "Rare" },
+  { name: "Magician's Red", power: 32, rarity: "Common" },
+  { name: "Silver Chariot", power: 30, rarity: "Common" },
+  { name: "Hierophant Green", power: 28, rarity: "Common" }
+];
+
+const bosses = [
+  { name: "Bruford & Tarkus", hp: 120, dmg: 15, reward: 150 },
+  { name: "Esidisi (Pillar Man)", hp: 260, dmg: 28, reward: 350 },
+  { name: "Kars (Ultimate Lifeform)", hp: 480, dmg: 45, reward: 750 },
+  { name: "DIO (Cairo)", hp: 750, dmg: 65, reward: 1300 },
+  { name: "Yoshikage Kira", hp: 1000, dmg: 85, reward: 1900 },
+  { name: "Diavolo (King Crimson)", hp: 1500, dmg: 115, reward: 3200 }
+];
+
+function log(msg, cls = "") {
+  const box = document.getElementById("game-log");
+  const div = document.createElement("div");
+  div.className = "log-entry " + cls;
+  div.innerHTML = msg;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function updateUI() {
+  document.getElementById("ui-lvl").textContent = state.level;
+  document.getElementById("ui-money").textContent = "¥" + state.money;
+  document.getElementById("ui-hp").textContent = `${state.hp}/${state.maxHp}`;
+  document.getElementById("ui-hp-bar").style.width = `${Math.max(0, (state.hp / state.maxHp) * 100)}%`;
+  
+  document.getElementById("ui-hamon-lvl").textContent = "Lvl " + state.hamonMastery;
+  const mult = hamonTraits[state.hamonTrait];
+  document.getElementById("ui-hamon-trait").textContent = `${state.hamonTrait} (${mult}x)`;
+  document.getElementById("ui-train-cost").textContent = "¥" + (state.hamonMastery * 50);
+
+  document.getElementById("ui-stand").textContent = state.stand ? `${state.stand} [${state.standRarity}]` : "None (Pure Hamon)";
+  document.getElementById("ui-stand-pwr").textContent = state.standPower;
+
+  for (let item in state.inventory) {
+    document.getElementById("inv-" + item).textContent = state.inventory[item];
+  }
+
